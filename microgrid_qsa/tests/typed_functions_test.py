@@ -22,7 +22,7 @@ def apply_math(x: int, y: int, operation: Callable[[int, int], int]) -> int:
 def add(a: int, b: int) -> int:
     return a + b
 
-result = apply_math("five", 3, add)
+result = apply_math(5, 3, add)
 
 
 
