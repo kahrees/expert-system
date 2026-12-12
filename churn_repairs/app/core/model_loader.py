@@ -38,5 +38,6 @@ class ThePredictor(BaseModelPredictor):
 
 # attribute will determine model version and ensure the particular model is found at path and hen loaded
 # 'evaluate' method will take in the target and y_pred as arguments
+# include model_path
 
 
