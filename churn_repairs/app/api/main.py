@@ -57,11 +57,10 @@ class UserReceives(BaseModel):
 
 
 
+
+
+
 # Endpoints
-
-
-
-
 
 def get_predictor() -> BaseModelPredictor:
     return ThePredictor() # Remember to change this
@@ -69,17 +68,11 @@ def get_predictor() -> BaseModelPredictor:
     # BasePredictor is just a type hint 
 
 
-"""    
-
-@app.post("/home")
-# Presents the input box asking if a user wants to see a prediction and leads into predict endpoint
-# 'Will this next customer be churned?'
+ 
 
 
 
 @app.post("/predict")
-
-
 def predict(
     payload: PredictionRequest,
     predictor: BaseModelPredictor = Depends(get_predictor),
@@ -87,7 +80,7 @@ def predict(
     return predictor.predict(...)
 
 
-
+"""   
 
 @app.post("/report")
 # Returns the latest agent report 
