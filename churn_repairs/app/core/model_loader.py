@@ -32,9 +32,10 @@ class ThePredictor(BaseModelPredictor):
     def pred(self):
         #loads the current (joblib) model
         model = joblib.load('churn_repairs/artifacts/model_v1.joblib')
+        X = ("churn_repairs/churn_data/output.csv")
 
         # makes predictions from the (created GAN distribution shift w/ target) data --> reported to the frontend
-        predictions = model.predict(X_test) #test data right now
+        predictions = model.predict(X) #test data right now
         churn_percentage = (predictions.count(1) / len(predictions)) * 100
         return churn_percentage
 

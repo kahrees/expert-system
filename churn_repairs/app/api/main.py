@@ -4,9 +4,13 @@ import asyncio
 from typing import Literal, AsyncGenerator
 
 from pydantic import BaseModel, field_validator
-from fastapi import FastAPI, Depends, Request, JSONResponse
+from fastapi import FastAPI, Depends, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from dotenv import load_dotenv
+
+import joblib
+from abc import ABC, abstractmethod 
 
 
 from core.model_loader import BaseModelPredictor
@@ -17,6 +21,32 @@ load_dotenv()
 
 
 app = FastAPI(title="Predict and Repair", version="1.0.0")
+
+
+
+
+class BaseModelPredictor(ABC):
+    
+    """
+    Connects to FastAPI for loading, predictions, and reports. Enables modularity
+    """
+
+    @abstractmethod
+    def pred(self):
+        pass
+
+class ThePredictor(BaseModelPredictor):
+    def pred(self):
+        #loads the current (joblib) model
+        model = joblib.load('churn_repairs/artifacts/model_v1.joblib')
+        X = ("churn_repairs/churn_data/output.csv")
+
+        # makes predictions from the (created GAN distribution shift w/ target) data --> reported to the frontend
+        predictions = model.predict(X) #test data right now
+        churn_percentage = (predictions.count(1) / len(predictions)) * 100
+        return churn_percentage
+
+
 
 
 
@@ -73,8 +103,8 @@ def get_predictor() -> BaseModelPredictor:
 
 
 @app.post("/predict")
-def predict(
-    payload: PredictionRequest,
+async def predict(
+    # payload: PredictionRequest, <-- to be used for validation when actually generating data
     predictor: BaseModelPredictor = Depends(get_predictor),
 ):
     return predictor.predict(...)
