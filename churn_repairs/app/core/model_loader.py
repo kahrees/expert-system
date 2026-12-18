@@ -14,7 +14,21 @@ class BaseModelPredictor(ABC):
 
     @abstractmethod
     def pred(self):
-        pass
+        raise NotImplementedError
+
+
+
+    @property
+    @abstractmethod
+    def is_loaded(self) -> bool:
+        """Whether the model has been successfully loaded."""
+        raise NotImplementedError
+
+    @property
+    @abstractmethod
+    def model_name(self) -> str:
+        """Human-readable identifier for the loaded model."""
+        raise NotImplementedError
 
 """
         # checks the accuracy of the predictions using the target data from 'retrain.py' 
@@ -39,6 +53,16 @@ class ThePredictor(BaseModelPredictor):
         churn_percentage = (predictions.count(1) / len(predictions)) * 100
         return churn_percentage
 
+
+    @property
+    def is_loaded(self) -> bool:
+        return self._model is not None
+
+    @property
+    def model_name(self) -> str:
+        return self._model_name
+
+    
 # attribute will determine model version and ensure the particular model is found at path and then loaded (Error Reporting)
 # 'evaluate' method will take in the target and y_pred as arguments
 # include model_path

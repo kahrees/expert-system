@@ -1,44 +1,35 @@
 import os
 import json
 import asyncio
-from typing import Literal, AsyncGenerator
 
-from pydantic import BaseModel, field_validator
+from typing import AsyncGenerator
+
 from fastapi import FastAPI, Depends, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from dotenv import load_dotenv
 
 
-from app.core.model_loader import BaseModelPredictor
-from app.core.model_loader import ThePredictor
+from app.core.model_loader import BaseModelPredictor, ThePredictor
+from app.core.schemas import UserRequest
+
+
 
 load_dotenv()
 
 
 
+
 app = FastAPI(title="Predict and Repair", version="1.0.0")
 
+"""
 
-
-
-
-
-
-# Pydantic Request Schema
-class UserRequest(BaseModel):
-
-    """
-    Takes in a string response of 'Y' or 'N' to trigger the model
-    """
-    UserResponse: Literal["Y", "N"]
-
-    @field_validator("UserResponse", mode="before")
-    @classmethod
-    def normalize_case(cls, value: str) -> str:
-        if isinstance(value, str):
-            return value.strip().upper()
-        return value
+The /predict endpoint depends on BaseModelPredictor (as a typehint),
+not ThePredictor directly, via FastAPI's Depends(). The concrete model
+(ThePredictor) is created once at startup and handed out through the
+dependency, so swapping in a different BaseModelPredictor implementation
+(e.g. for tests) only means overriding this one dependency.
+"""
 
 
 
@@ -52,12 +43,12 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 
 
 
+def get_predictor(request: Request) -> BaseModelPredictor:
+    predictor = ThePredictor() #  changed when the agent reports a new model is created
+    return predictor
+    # (i.e. a new subclass has been instantiated)
+    # BasePredictor is just a type hint 
 
-# Pydantic Response Schema
-class UserReceives(BaseModel):
-    churn_status: str # 1 is yes, 0 is no
-    model_version: str
-    # agent_report: str
 
 
 
@@ -65,22 +56,30 @@ class UserReceives(BaseModel):
 
 # Endpoints
 
-def get_predictor() -> BaseModelPredictor:
-    return ThePredictor() # Remember to change this
-    # changed when the agent reports a new model is created (i.e. a new subclass has been instantiated)
-    # BasePredictor is just a type hint 
-
-
- 
-
 
 
 @app.post("/predict")
 def predict(
-    # payload: PredictionRequest, <-- to be used for validation when actually generating data
+    request: UserRequest,
     predictor: BaseModelPredictor = Depends(get_predictor),
-):
-    return predictor
+) -> dict:
+    if request.answer == "N":
+        return {"message": "User decided to terminate prediction."}
+    else:
+        churn_percentage = predictor.pred()
+        return {"churn_percentage": churn_percentage}
+
+
+
+
+
+@app.get("/health")
+def health_check(predictor: BaseModelPredictor = Depends(get_predictor)) -> dict:
+    return {
+        "model_name": predictor.model_name,
+        "model_loaded": predictor.is_loaded,
+    }
+
 
 
 """   
@@ -89,10 +88,4 @@ def predict(
 # Returns the latest agent report 
 
 """
-
-@app.get("/health")
-def health_check(predictor: BaseModelPredictor = Depends(get_predictor)):
-    return {"status": "healthy", "loaded_model_version": predictor.version}
-
-
 
